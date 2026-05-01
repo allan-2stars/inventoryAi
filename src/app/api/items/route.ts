@@ -17,28 +17,83 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search') || '';
     const mode = searchParams.get('mode') || 'local';
     const tagsParam = searchParams.get('tags') || '';
+    const category = searchParams.get('category') || '';
+    const location = searchParams.get('location') || '';
+    const sortBy = searchParams.get('sortBy') || 'updated_at';
+    const sortDir = searchParams.get('sortDir') || 'desc';
     const limit = parseInt(searchParams.get('limit') || '50');
     const offset = parseInt(searchParams.get('offset') || '0');
 
+    const allowedSorts = ['name', 'created_at', 'updated_at', 'quantity', 'category', 'location'];
+    const safeSort = allowedSorts.includes(sortBy) ? sortBy : 'updated_at';
+    const safeDir = sortDir === 'asc' ? 'ASC' : 'DESC';
+
     let items: Item[];
+    const conditions: string[] = ['deleted_at IS NULL'];
+    const params: (string | number | string[])[] = [];
+    let idx = 1;
+
+    if (tagsParam) {
+      const tagList = tagsParam.split(',').filter(Boolean);
+      conditions.push(`tags && ${idx}::text[]`);
+      params.push(tagList);
+      idx++;
+    }
+
+    if (category) {
+      conditions.push(`category = ${idx}`);
+      params.push(category);
+      idx++;
+    }
+
+    if (location) {
+      conditions.push(`location = ${idx}`);
+      params.push(location);
+      idx++;
+    }
+
+    if (search) {
+      const searchTerm = `%${search}%`;
+      conditions.push(`(name ILIKE ${idx} OR sku ILIKE ${idx} OR barcode ILIKE ${idx} OR location ILIKE ${idx} OR category ILIKE ${idx})`);
+      params.push(searchTerm);
+      idx++;
+    }
+
+    const whereClause = conditions.join(' AND ');
+    const sql = `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE ${whereClause} ORDER BY ${safeSort} ${safeDir} LIMIT ${idx} OFFSET ${idx + 1}`;
+    params.push(limit, offset);
 
     if (tagsParam) {
       const tagList = tagsParam.split(',').filter(Boolean);
       items = await query<Item>(
-        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL AND tags && $1::text[] ORDER BY updated_at DESC LIMIT $2 OFFSET $3`,
+        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL AND tags && $1::text[] ORDER BY ${safeSort} ${safeDir} LIMIT $2 OFFSET $3`,
         [tagList, limit, offset]
       );
     } else if (mode === 'ai' && search) {
       const { aiSearch } = await import('@/lib/ai');
       const result = await aiSearch(search);
       items = result.items;
-    } else if (search) {
-      items = await localSearch(search);
+    } else if (search || category || location) {
+      items = await query<Item>(sql, params);
     } else {
       items = await query<Item>(
-        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT $1 OFFSET $2`,
+        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL ORDER BY ${safeSort} ${safeDir} LIMIT $1 OFFSET $2`,
         [limit, offset]
       );
+    }
+
+    // Eager-load first image for each item
+    if (items.length > 0) {
+      const itemIds = items.map(i => i.id);
+      const images = await query<{ item_id: string; filename: string }>(
+        `SELECT DISTINCT ON (item_id) item_id, filename FROM images WHERE item_id = ANY($1::uuid[]) ORDER BY item_id, position ASC`,
+        [itemIds]
+      );
+      const imageMap = new Map(images.map(img => [img.item_id, img.filename]));
+      items = items.map(item => ({
+        ...item,
+        _firstImage: imageMap.get(item.id) || null,
+      }));
     }
 
     return NextResponse.json({ success: true, data: items });
@@ -135,6 +190,23 @@ export async function POST(request: Request) {
     console.error('Item create error:', error);
     const pgErr = getPostgresError(error);
     if (pgErr) return NextResponse.json({ success: false, error: pgErr }, { status: 409 });
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  try {
+    const session = await getSession();
+    if (!session.authenticated) {
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+    }
+
+    await execute('DELETE FROM images', []);
+    await execute('DELETE FROM items', []);
+
+    return NextResponse.json({ success: true, data: { message: 'All data deleted' } });
+  } catch (error) {
+    console.error('Delete all error:', error);
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }

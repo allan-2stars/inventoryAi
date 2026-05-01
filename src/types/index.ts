@@ -13,6 +13,7 @@ export interface Item {
   updated_at: string;
   deleted_at: string | null;
   images?: Image[];
+  _firstImage?: string | null;
 }
 
 export interface Image {
