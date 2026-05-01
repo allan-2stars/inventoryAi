@@ -45,7 +45,7 @@ export function useItems(params?: PaginationParams & { tags?: string; category?:
 }
 
 export function useItem(id: string) {
-  const { data, error, isLoading } = useSWR<ApiResponse<Item>>(
+  const { data, error, isLoading, mutate } = useSWR<ApiResponse<Item>>(
     id ? `/api/items/${id}` : null,
     fetcher
   );
@@ -54,6 +54,7 @@ export function useItem(id: string) {
     item: data?.data || null,
     isLoading,
     isError: !!error,
+    mutate,
   };
 }
 

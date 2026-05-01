@@ -11,6 +11,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  if (request.nextUrl.pathname === '/settings') {
+    return NextResponse.redirect(new URL('/items', request.url));
+  }
+
   if (!session) {
     return NextResponse.redirect(new URL('/', request.url));
   }

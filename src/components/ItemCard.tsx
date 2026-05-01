@@ -1,17 +1,17 @@
 'use client';
 
-import Link from 'next/link';
 import type { Item } from '@/types';
 
 interface ItemCardProps {
   item: Item;
+  onItemClick?: (id: string) => void;
 }
 
-export default function ItemCard({ item }: ItemCardProps) {
+export default function ItemCard({ item, onItemClick }: ItemCardProps) {
   return (
-    <Link
-      href={`/items/${item.id}`}
-      className="block bg-surface border border-border-default rounded-lg shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-200"
+    <div
+      onClick={() => onItemClick?.(item.id)}
+      className="bg-surface border border-border-default rounded-lg shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-200 cursor-pointer"
     >
       <div className="p-5">
         <h3 className="text-base font-semibold text-text-primary truncate">{item.name}</h3>
@@ -23,6 +23,6 @@ export default function ItemCard({ item }: ItemCardProps) {
           <p className="text-sm text-text-secondary mt-1">SKU: {item.sku}</p>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

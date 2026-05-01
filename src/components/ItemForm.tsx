@@ -10,9 +10,10 @@ interface ItemFormProps {
   categories: string[];
   onSubmit: (data: ItemFormData & { pendingImages?: string[] }) => Promise<void>;
   isSubmitting: boolean;
+  onCancel?: () => void;
 }
 
-export default function ItemForm({ initialData, categories, onSubmit, isSubmitting }: ItemFormProps) {
+export default function ItemForm({ initialData, categories, onSubmit, isSubmitting, onCancel }: ItemFormProps) {
   const router = useRouter();
   const [formData, setFormData] = useState<ItemFormData>({
     name: initialData?.name || '',
@@ -250,10 +251,10 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
       <div className="flex gap-3 justify-end pt-4 border-t border-border-default">
         <button
           type="button"
-          onClick={() => router.push('/items')}
+          onClick={() => onCancel ? onCancel() : router.push('/items')}
           className="px-6 py-2 text-sm font-medium text-text-primary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors"
         >
-          Cancel
+          {onCancel ? 'Cancel' : 'Back'}
         </button>
         <button
           type="submit"
