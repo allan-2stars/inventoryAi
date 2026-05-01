@@ -30,7 +30,7 @@ export default function NewItemContent() {
 
       if (result.success) {
         showToast({ message: 'Item created successfully', type: 'success' });
-        router.push(`/items/${result.data.id}`);
+        router.push('/items');
       } else {
         showToast({ message: result.error || 'Failed to create item', type: 'error' });
       }

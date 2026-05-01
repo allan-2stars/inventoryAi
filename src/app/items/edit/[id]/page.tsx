@@ -41,7 +41,7 @@ export default function EditItemPage({ params }: { params: Promise<{ id: string 
 
       if (result.success) {
         showToast({ message: 'Item updated successfully', type: 'success' });
-        router.push(`/items/${id}`);
+        router.push('/items');
       } else {
         showToast({ message: result.error || 'Failed to update item', type: 'error' });
       }

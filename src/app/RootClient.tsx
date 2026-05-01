@@ -26,7 +26,7 @@ export default function RootClient({ children }: { children: React.ReactNode }) 
       const res = await fetch(`/api/search/barcode?code=${code}`);
       const json = await res.json();
       if (json.success && json.data.found) {
-        router.push(`/items/${json.data.itemId}`);
+        router.push(`/items?search=${code}`);
       } else {
         router.push(`/items?search=${code}&scanned=true`);
       }

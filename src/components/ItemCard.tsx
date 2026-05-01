@@ -4,14 +4,14 @@ import type { Item } from '@/types';
 
 interface ItemCardProps {
   item: Item;
-  onItemClick?: (id: string) => void;
+  onClick?: (item: Item) => void;
 }
 
-export default function ItemCard({ item, onItemClick }: ItemCardProps) {
+export default function ItemCard({ item, onClick }: ItemCardProps) {
   return (
-    <div
-      onClick={() => onItemClick?.(item.id)}
-      className="bg-surface border border-border-default rounded-lg shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-200 cursor-pointer"
+    <button
+      onClick={() => onClick?.(item)}
+      className="w-full text-left block bg-surface border border-border-default rounded-lg shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-200 cursor-pointer"
     >
       <div className="p-5">
         <h3 className="text-base font-semibold text-text-primary truncate">{item.name}</h3>
@@ -23,6 +23,6 @@ export default function ItemCard({ item, onItemClick }: ItemCardProps) {
           <p className="text-sm text-text-secondary mt-1">SKU: {item.sku}</p>
         )}
       </div>
-    </div>
+    </button>
   );
 }
