@@ -17,23 +17,63 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search') || '';
     const mode = searchParams.get('mode') || 'local';
     const tagsParam = searchParams.get('tags') || '';
+    const categoryParam = searchParams.get('category') || '';
+    const locationParam = searchParams.get('location') || '';
+    const tagParam = searchParams.get('tag') || '';
     const limit = parseInt(searchParams.get('limit') || '50');
     const offset = parseInt(searchParams.get('offset') || '0');
 
     let items: Item[];
 
+    // Build dynamic WHERE clause for filters
+    const conditions: string[] = ['deleted_at IS NULL'];
+    const values: unknown[] = [];
+    let paramIdx = 1;
+
     if (tagsParam) {
       const tagList = tagsParam.split(',').filter(Boolean);
-      items = await query<Item>(
-        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL AND tags && $1::text[] ORDER BY updated_at DESC LIMIT $2 OFFSET $3`,
-        [tagList, limit, offset]
-      );
+      conditions.push(`tags && $${paramIdx}::text[]`);
+      values.push(tagList);
+      paramIdx++;
+    }
+
+    if (categoryParam) {
+      conditions.push(`category = $${paramIdx}`);
+      values.push(categoryParam);
+      paramIdx++;
+    }
+
+    if (locationParam) {
+      conditions.push(`location = $${paramIdx}`);
+      values.push(locationParam);
+      paramIdx++;
+    }
+
+    if (tagParam) {
+      conditions.push(`$${paramIdx} = ANY(tags)`);
+      values.push(tagParam);
+      paramIdx++;
+    }
+
+    if (search && mode !== 'ai') {
+      items = await localSearch(search);
+      if (conditions.length > 1) {
+        items = items.filter(item => {
+          if (categoryParam && item.category !== categoryParam) return false;
+          if (locationParam && item.location !== locationParam) return false;
+          if (tagParam && !item.tags?.includes(tagParam)) return false;
+          return true;
+        });
+      }
     } else if (mode === 'ai' && search) {
       const { aiSearch } = await import('@/lib/ai');
       const result = await aiSearch(search);
       items = result.items;
-    } else if (search) {
-      items = await localSearch(search);
+    } else if (conditions.length > 1) {
+      items = await query<Item>(
+        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE ${conditions.join(' AND ')} ORDER BY updated_at DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+        [...values, limit, offset]
+      );
     } else {
       items = await query<Item>(
         `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT $1 OFFSET $2`,

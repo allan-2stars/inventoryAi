@@ -40,16 +40,12 @@ export default function NewItemContent() {
   };
 
   return (
-    <div className="min-h-screen bg-bg-base">
-      <header className="bg-surface border-b border-border-default">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center gap-4">
-            <button onClick={() => router.push('/items')} className="text-sm text-primary hover:text-primary-hover">&larr; Back</button>
-            <h1 className="text-xl font-bold text-text-primary tracking-tight">New Item</h1>
-          </div>
-        </div>
-      </header>
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div>
+      <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-border-default bg-surface">
+        <button onClick={() => router.push('/items')} className="text-sm text-primary hover:text-primary-hover">&larr; Back</button>
+        <h1 className="text-lg font-semibold text-text-primary">New Item</h1>
+      </div>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="bg-surface border border-border-default rounded-lg shadow-sm p-6">
           {scannedBarcode && (
             <div className="mb-4 px-3 py-2 rounded-md bg-primary/10 border border-primary/20 text-sm text-primary">
@@ -62,7 +58,7 @@ export default function NewItemContent() {
             isSubmitting={isCreating}
           />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

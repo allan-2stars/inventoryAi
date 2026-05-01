@@ -1,7 +1,9 @@
 'use client';
 
 import { Suspense } from 'react';
-import ItemsPageContent from './ItemsPageContent';
+import dynamic from 'next/dynamic';
+
+const RightPane = dynamic(() => import('@/components/layout/RightPane'), { ssr: false });
 
 export default function ItemsPage() {
   return (
@@ -10,7 +12,7 @@ export default function ItemsPage() {
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     }>
-      <ItemsPageContent />
+      <RightPane />
     </Suspense>
   );
 }

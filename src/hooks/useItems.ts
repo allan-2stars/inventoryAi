@@ -20,11 +20,14 @@ const mutationFetcher = async (url: string, { arg }: { arg: Record<string, unkno
   return res.json();
 };
 
-export function useItems(params?: PaginationParams & { tags?: string }) {
+export function useItems(params?: PaginationParams & { tags?: string; category?: string; location?: string }) {
   const searchParams = new URLSearchParams();
   if (params?.search) searchParams.set('search', params.search);
   if (params?.mode) searchParams.set('mode', params.mode);
   if (params?.tags) searchParams.set('tags', params.tags);
+  if (params?.category) searchParams.set('category', params.category);
+  if (params?.location) searchParams.set('location', params.location);
+  if (params?.tag) searchParams.set('tag', params.tag);
   if (params?.limit) searchParams.set('limit', params.limit.toString());
   if (params?.offset) searchParams.set('offset', params.offset.toString());
 

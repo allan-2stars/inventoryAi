@@ -71,19 +71,15 @@ export default function ItemDetailPage({ params }: { params: Promise<{ id: strin
   }
 
   return (
-    <div className="min-h-screen bg-bg-base">
-      <header className="bg-surface border-b border-border-default">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center gap-4">
-            <Link href="/items" className="text-sm text-primary hover:text-primary-hover">
-              &larr; Back
-            </Link>
-            <h1 className="text-xl font-bold text-text-primary tracking-tight truncate">{item.name}</h1>
-          </div>
-        </div>
-      </header>
+    <div>
+      <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-border-default bg-surface">
+        <Link href="/items" className="text-sm text-primary hover:text-primary-hover">
+          &larr; Back
+        </Link>
+        <h1 className="text-lg font-semibold text-text-primary truncate">{item.name}</h1>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-surface border border-border-default rounded-lg shadow-sm p-6">
@@ -160,7 +156,7 @@ export default function ItemDetailPage({ params }: { params: Promise<{ id: strin
             </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <DeleteConfirmModal
         isOpen={showDeleteModal}
