@@ -89,7 +89,7 @@ M4: Barcode System (1 hour)
 M5: Photo Upload & Management (2 hours)
 
     Build POST /api/upload (receive + crop + Sharp processing)
-
+5
         Resize to max 1024x768
 
         Generate 320x520 preview

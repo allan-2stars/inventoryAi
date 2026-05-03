@@ -52,7 +52,7 @@ export function ToastContainer() {
           {toast.action && (
             <button
               onClick={toast.action.onClick}
-              className="ml-2 px-3 py-1 rounded-md bg-white/20 hover:bg-white/30 font-semibold text-warning transition-colors"
+              className="ml-2 px-3 py-1 rounded-md bg-white/20 hover:bg-white/30 font-semibold text-warning transition-colors cursor-pointer"
             >
               {toast.action.label}
             </button>

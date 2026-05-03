@@ -6,13 +6,18 @@ interface ItemListItemProps {
   item: Item;
   onClick?: (item: Item) => void;
   onTagClick?: (tag: string) => void;
+  isSelected?: boolean;
 }
 
-export default function ItemListItem({ item, onClick, onTagClick }: ItemListItemProps) {
+export default function ItemListItem({ item, onClick, onTagClick, isSelected }: ItemListItemProps) {
   return (
-    <button
+    <div
       onClick={() => onClick?.(item)}
-      className="w-full text-left block bg-surface border border-border-default rounded-lg shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-200 cursor-pointer"
+      className={`w-full text-left block bg-surface border rounded-lg shadow-sm transition-all duration-200 cursor-pointer ${
+        isSelected
+          ? 'border-primary ring-2 ring-primary/20 shadow-md'
+          : 'border-border-default hover:border-primary/40 hover:shadow-md hover:bg-primary/10'
+      }`}
     >
       <div className="px-5 py-4">
         <div className="flex items-baseline justify-between gap-4">
@@ -25,8 +30,11 @@ export default function ItemListItem({ item, onClick, onTagClick }: ItemListItem
         {item.tags && item.tags.length > 0 && (
           <div className="flex items-center gap-1.5 mt-2 overflow-hidden">
             {item.tags.map(tag => (
-              <button
+              <span
                 key={tag}
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onTagClick?.(tag); } }}
                 onClick={e => {
                   e.stopPropagation();
                   onTagClick?.(tag);
@@ -34,7 +42,7 @@ export default function ItemListItem({ item, onClick, onTagClick }: ItemListItem
                 className="text-xs text-text-secondary bg-bg-subtle px-2 py-0.5 rounded-full hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer whitespace-nowrap"
               >
                 {tag}
-              </button>
+              </span>
             ))}
           </div>
         )}
@@ -48,6 +56,6 @@ export default function ItemListItem({ item, onClick, onTagClick }: ItemListItem
           )}
         </div>
       </div>
-    </button>
+    </div>
   );
 }

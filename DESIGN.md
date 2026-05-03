@@ -244,3 +244,39 @@ Since you liked Together.ai's style, you can also run the getdesign CLI to previ
 ```bash
 npx getdesign@latest add together.ai
 ```
+
+
+## Left Pane (Sidebar)
+- Width: 280px
+- Background: Slate-50 (light) or Slate-900 (dark)
+- Border-right: 1px solid Slate-200
+- Padding: p-4
+- Sticky positioning, full height
+
+## List View Row
+- Height: auto, min-height 100px
+- Border-bottom: 1px solid Slate-200
+- Photo thumbnail: 80x80px, object-cover, rounded-md
+- Hover: bg-subtle
+
+## Grid View Card
+- Width: 320px (fixed on desktop, responsive on mobile)
+- Photo: 320x240px, object-cover, rounded-t-lg
+- Padding: p-3
+- Hover: shadow-md, border-primary/20
+
+## Sort Row
+- Flex justify-between
+- Sort dropdown: border rounded-md, px-3 py-1
+- Record count: text-sm, text-secondary
+
+## Quick Filter Chip
+- Rounded-full, px-3 py-1, text-sm
+- Inactive: bg-subtle, text-secondary
+- Active: bg-primary, text-white
+- Count badge: opacity-70
+
+## Settings Accordion
+- Summary: font-medium, py-2, flex justify-between
+- Content: pl-4, border-l-2 border-primary
+- Inline forms: space-y-3

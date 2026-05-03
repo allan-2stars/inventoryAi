@@ -30,7 +30,7 @@ export default function ThemeDropdown() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-text-secondary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors"
+        className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-text-secondary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors cursor-pointer"
       >
         <span>{current.icon}</span>
         <span className="hidden sm:inline">{current.label}</span>
@@ -44,7 +44,7 @@ export default function ThemeDropdown() {
                 setTheme(opt.value);
                 setOpen(false);
               }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors ${
+              className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors cursor-pointer ${
                 theme === opt.value
                   ? 'text-primary bg-primary/10'
                   : 'text-text-primary hover:bg-bg-subtle'

@@ -30,7 +30,7 @@ export default function FilterSection({
     <div>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between py-2 text-sm font-medium text-text-primary hover:text-text-primary/80 transition-colors"
+        className="w-full flex items-center justify-between py-2 text-sm font-medium text-text-primary hover:text-text-primary/80 transition-colors cursor-pointer"
       >
         <span>
           {title} <span className="text-text-tertiary font-normal">({items.length})</span>
@@ -48,7 +48,7 @@ export default function FilterSection({
               <button
                 key={item.label}
                 onClick={() => onFilterClick(item.label)}
-                className={`w-full flex items-center justify-between px-2 py-1.5 text-sm rounded-md transition-colors ${
+                className={`w-full flex items-center justify-between px-2 py-1.5 text-sm rounded-md transition-colors cursor-pointer ${
                   activeFilter === item.label
                     ? 'bg-primary/10 text-primary font-medium'
                     : 'text-text-secondary hover:bg-bg-subtle hover:text-text-primary'

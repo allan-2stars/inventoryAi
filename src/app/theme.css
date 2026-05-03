@@ -25,6 +25,7 @@ html[data-theme="dark"] .text-text-primary { color: #F1F5F9; }
 html[data-theme="dark"] .text-text-secondary { color: #94A3B8; }
 html[data-theme="dark"] .text-text-tertiary { color: #64748B; }
 html[data-theme="dark"] .bg-primary { background-color: #818CF8; }
+html[data-theme="dark"] .hover\:bg-primary\/10:hover { background-color: rgba(129, 140, 248, 0.1); }
 html[data-theme="dark"] .text-primary { color: #818CF8; }
 html[data-theme="dark"] .text-danger { color: #F87171; }
 html[data-theme="dark"] .bg-danger { background-color: #F87171; }

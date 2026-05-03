@@ -11,9 +11,10 @@ interface ItemDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   onItemUpdated: () => void;
+  onEdit?: (itemId: string) => void;
 }
 
-export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated }: ItemDetailModalProps) {
+export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, onEdit }: ItemDetailModalProps) {
   const [fullItem, setFullItem] = useState<Item | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated }
             <h2 className="text-lg font-bold text-text-primary tracking-tight truncate">{displayItem.name}</h2>
             <button
               onClick={onClose}
-              className="text-text-secondary hover:text-text-primary transition-colors p-1"
+              className="text-text-secondary hover:text-text-primary transition-colors p-1 cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -156,7 +157,7 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated }
                         <button
                           key={image.id}
                           onClick={() => setEnlargedImage(`/api/images/${displayItem.id}/${image.filename}`)}
-                          className="aspect-[320/520] bg-bg-subtle rounded-md overflow-hidden hover:opacity-90 transition-opacity"
+                          className="aspect-[320/520] bg-bg-subtle rounded-md overflow-hidden hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           <img
                             src={`/api/images/${displayItem.id}/${image.filename}`}
@@ -170,16 +171,16 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated }
                 )}
 
                 <div className="flex gap-3">
-                  <a
-                    href={`/items/edit/${item.id}`}
-                    className="inline-block px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors"
+                  <button
+                    onClick={() => { onEdit?.(item.id); onClose(); }}
+                    className="inline-block px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors cursor-pointer"
                   >
                     Edit Item
-                  </a>
+                  </button>
                   <button
                     onClick={() => setShowDeleteModal(true)}
                     disabled={isDeleting}
-                    className="px-4 py-2 text-sm font-medium text-danger bg-surface border border-danger/20 rounded-lg hover:bg-danger/10 transition-colors disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium text-danger bg-surface border border-danger/20 rounded-lg hover:bg-danger/10 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     Delete
                   </button>

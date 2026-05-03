@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useItems, useAiSearch } from '@/hooks/useItems';
 import SearchBar from '@/components/SearchBar';
 import ItemCard from '@/components/ItemCard';
 import ItemListItem from '@/components/ItemListItem';
+import ItemDetailModal from '@/components/ItemDetailModal';
+import ItemFormModal from '@/components/layout/ItemFormModal';
 import { showToast } from '@/components/Toast';
 import type { Item } from '@/types';
 
@@ -22,16 +24,22 @@ export default function RightPane() {
   const tagFilter = searchParams.get('tag');
 
   const [searchQuery, setSearchQuery] = useState(searchFromUrl);
-  const [tagFilters, setTagFilters] = useState<string[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState('updated_at');
   const [sortDir, setSortDir] = useState('DESC');
   const [aiResults, setAiResults] = useState<{ items: Item[]; explanation: string; fallbackUsed: boolean } | null>(null);
+  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [showNewItemForm, setShowNewItemForm] = useState(false);
+  const [editItemId, setEditItemId] = useState<string | null>(null);
+  const [barcodeForNew, setBarcodeForNew] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setSearchQuery(searchFromUrl); }, [searchFromUrl]);
 
   const params: Record<string, string> = {};
   if (searchQuery) params.search = searchQuery;
-  if (tagFilters.length > 0) params.tags = tagFilters.join(',');
+  if (selectedTag) params.tags = selectedTag;
   if (categoryFilter) params.category = categoryFilter;
   if (locationFilter) params.location = locationFilter;
   if (tagFilter) params.tag = tagFilter;
@@ -45,13 +53,25 @@ export default function RightPane() {
     return () => window.removeEventListener('item-restored', handleRestore);
   }, [mutate]);
 
+  // Ref for searchParams to break the RSC re-fetch loop:
+  // handleSearch depends on searchParams to preserve other URL params,
+  // but listing searchParams in useCallback deps causes it to change
+  // on every router.push(), which triggers SearchBar's onSearch effect
+  // which calls handleSearch again — infinite loop.
+  const searchParamsRef = useRef(searchParams);
+  useEffect(() => { searchParamsRef.current = searchParams; }, [searchParams]);
+
   const handleSearch = useCallback((query: string) => {
     setSearchQuery(query);
     setAiResults(null);
-    const p = new URLSearchParams(searchParams.toString());
+    const p = new URLSearchParams(searchParamsRef.current.toString());
     if (query) p.set('search', query); else p.delete('search');
-    router.push(`${pathname}?${p.toString()}`);
-  }, [router, pathname, searchParams]);
+    const newUrl = `${pathname}?${p.toString()}`;
+    const currentUrl = `${pathname}?${searchParamsRef.current.toString()}`;
+    if (newUrl !== currentUrl) {
+      router.push(newUrl);
+    }
+  }, [router, pathname]);
 
   const handleAiSearch = useCallback(async (query: string) => {
     try {
@@ -61,48 +81,111 @@ export default function RightPane() {
   }, [aiSearch]);
 
   const handleTagClick = useCallback((tag: string) => {
-    setTagFilters(prev => prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]);
+    setSelectedTag(prev => prev === tag ? null : tag);
     setAiResults(null);
+    setSelectedIndex(-1);
   }, []);
+
+  const handleItemClick = useCallback((item: Item) => {
+    setSelectedItem(item);
+  }, []);
+
+  const handleCloseDetail = useCallback(() => {
+    setSelectedItem(null);
+  }, []);
+
+  const handleOpenNewItem = useCallback((barcode?: string) => {
+    if (barcode) setBarcodeForNew(barcode);
+    else setBarcodeForNew('');
+    setEditItemId(null);
+    setShowNewItemForm(true);
+  }, []);
+
+  const handleEditItem = useCallback((id: string) => {
+    setEditItemId(id);
+    setBarcodeForNew('');
+    setShowNewItemForm(true);
+  }, []);
+
+  const handleCloseNewItem = useCallback(() => {
+    setShowNewItemForm(false);
+    setEditItemId(null);
+    setBarcodeForNew('');
+  }, []);
+
+  const handleSaved = useCallback(() => {
+    mutate();
+  }, [mutate]);
 
   const displayItems = aiResults?.items || localItems || [];
   const noResultsForScanned = scanned && searchFromUrl && displayItems.length === 0;
   const viewMode = viewModeParam === 'list' ? 'list' : 'grid';
+  const hasActiveFilters = !!(searchQuery || selectedTag || categoryFilter || locationFilter || tagFilter);
+
+  // Keyboard navigation: arrow keys and / to focus search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const isInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+
+      if (e.key === '/' && !isInput) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (displayItems.length === 0 || isInput) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSelectedIndex(prev => prev < displayItems.length - 1 ? prev + 1 : 0);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelectedIndex(prev => prev > 0 ? prev - 1 : displayItems.length - 1);
+      } else if (e.key === 'Enter' && selectedIndex >= 0 && selectedIndex < displayItems.length) {
+        e.preventDefault();
+        handleItemClick(displayItems[selectedIndex]);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [displayItems, selectedIndex, handleItemClick]);
 
   return (
     <div className="flex-1 overflow-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <SearchBar onSearch={handleSearch} onAiSearch={handleAiSearch} isAiSearching={isSearching} />
+        <SearchBar onSearch={handleSearch} onAiSearch={handleAiSearch} isAiSearching={isSearching} inputRef={searchInputRef} />
 
-        {(tagFilters.length > 0 || categoryFilter || locationFilter) && (
+        {(selectedTag || categoryFilter || locationFilter) && (
           <div className="mt-3 flex items-center gap-2 flex-wrap">
             {categoryFilter && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
                 Cat: {categoryFilter}
-                <button onClick={() => { const p = new URLSearchParams(searchParams.toString()); p.delete('category'); router.push(`${pathname}?${p.toString()}`); }} className="ml-0.5 hover:text-primary-hover">&times;</button>
+                <button onClick={() => { const p = new URLSearchParams(searchParams.toString()); p.delete('category'); router.push(`${pathname}?${p.toString()}`); }} className="ml-0.5 hover:text-primary-hover cursor-pointer">&times;</button>
               </span>
             )}
             {locationFilter && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
                 Loc: {locationFilter}
-                <button onClick={() => { const p = new URLSearchParams(searchParams.toString()); p.delete('location'); router.push(`${pathname}?${p.toString()}`); }} className="ml-0.5 hover:text-primary-hover">&times;</button>
+                <button onClick={() => { const p = new URLSearchParams(searchParams.toString()); p.delete('location'); router.push(`${pathname}?${p.toString()}`); }} className="ml-0.5 hover:text-primary-hover cursor-pointer">&times;</button>
               </span>
             )}
-            {tagFilters.map(tag => (
-              <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
-                {tag}
-                <button onClick={() => handleTagClick(tag)} className="ml-0.5 hover:text-primary-hover">&times;</button>
+            {selectedTag && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-full">
+                {selectedTag}
+                <button onClick={() => handleTagClick(selectedTag)} className="ml-0.5 hover:text-primary-hover cursor-pointer">&times;</button>
               </span>
-            ))}
-            <button onClick={() => { setTagFilters([]); router.push(pathname); }}
-              className="text-xs text-text-secondary hover:text-text-primary ml-1">Clear all</button>
+            )}
+            <button onClick={() => { setSelectedTag(null); router.push(pathname); }}
+              className="text-xs text-text-secondary hover:text-text-primary ml-1 cursor-pointer">Clear all</button>
           </div>
         )}
 
         {noResultsForScanned && (
           <div className="mt-3 px-4 py-3 rounded-lg bg-warning/10 border border-warning/20 text-sm text-warning flex items-center justify-between">
             <span>No item with barcode: <strong>{searchFromUrl}</strong>. Add it?</span>
-            <button onClick={() => router.push(`/items/new?barcode=${searchFromUrl}`)}
+            <button onClick={() => handleOpenNewItem(searchFromUrl)}
               className="ml-4 px-3 py-1.5 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors shrink-0">Add New Item</button>
           </div>
         )}
@@ -136,24 +219,45 @@ export default function RightPane() {
         ) : displayItems.length === 0 && !noResultsForScanned ? (
           <div className="text-center py-12">
             <p className="text-sm text-text-secondary">No items found</p>
-            <button onClick={() => router.push('/items/new')}
-              className="mt-4 px-4 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors">Add your first item</button>
+            {!hasActiveFilters && (
+              <button onClick={() => handleOpenNewItem()}
+                className="mt-4 px-4 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors">Add your first item</button>
+            )}
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {displayItems.map(item => <ItemCard key={item.id} item={item} />)}
+            {displayItems.map((item, i) => <ItemCard key={item.id} item={item} onClick={handleItemClick} isSelected={selectedIndex === i} />)}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {displayItems.map(item => <ItemListItem key={item.id} item={item} onTagClick={handleTagClick} />)}
+            {displayItems.map((item, i) => <ItemListItem key={item.id} item={item} onClick={handleItemClick} onTagClick={handleTagClick} isSelected={selectedIndex === i} />)}
           </div>
         )}
       </main>
 
-      <button onClick={() => router.push('/items/new')}
+      <button onClick={() => handleOpenNewItem()}
         className="fixed bottom-6 right-6 w-12 h-12 bg-primary hover:bg-primary-hover text-white rounded-full shadow-lg flex items-center justify-center text-xl transition-colors z-40">
         +
       </button>
+
+      {selectedItem && (
+        <ItemDetailModal
+          item={selectedItem}
+          isOpen={!!selectedItem}
+          onClose={handleCloseDetail}
+          onItemUpdated={handleSaved}
+          onEdit={handleEditItem}
+        />
+      )}
+
+      {showNewItemForm && (
+        <ItemFormModal
+          editItemId={editItemId}
+          barcode={barcodeForNew || undefined}
+          onClose={handleCloseNewItem}
+          onSaved={handleSaved}
+        />
+      )}
     </div>
   );
 }

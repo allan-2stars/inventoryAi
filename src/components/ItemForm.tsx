@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Item, ItemFormData, Image } from '@/types';
 import ImageUploader from './ImageUploader';
@@ -11,9 +11,10 @@ interface ItemFormProps {
   onSubmit: (data: ItemFormData & { pendingImages?: string[] }) => Promise<void>;
   isSubmitting: boolean;
   onCancel?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-export default function ItemForm({ initialData, categories, onSubmit, isSubmitting, onCancel }: ItemFormProps) {
+export default function ItemForm({ initialData, categories, onSubmit, isSubmitting, onCancel, onDirtyChange }: ItemFormProps) {
   const router = useRouter();
   const [formData, setFormData] = useState<ItemFormData>({
     name: initialData?.name || '',
@@ -26,20 +27,32 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
     quantity: initialData?.quantity || 1,
   });
   const [images, setImages] = useState<Image[]>(initialData?.images || []);
-
   const [categoryInput, setCategoryInput] = useState(formData.category);
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  // Notify parent when form becomes dirty
+  useEffect(() => {
+    if (hasInteracted) {
+      onDirtyChange?.(true);
+    }
+  }, [formData, images, hasInteracted, onDirtyChange]);
+
+  const markDirty = () => { if (!hasInteracted) setHasInteracted(true); };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    markDirty();
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSkuChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    markDirty();
     const cleaned = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     setFormData(prev => ({ ...prev, sku: cleaned }));
   };
 
   const handleQuantityChange = (delta: number) => {
+    markDirty();
     setFormData(prev => ({
       ...prev,
       quantity: Math.min(99999, Math.max(0, prev.quantity + delta)),
@@ -47,11 +60,13 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
   };
 
   const handleQuantityInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    markDirty();
     const val = parseInt(e.target.value) || 0;
     setFormData(prev => ({ ...prev, quantity: Math.min(99999, Math.max(0, val)) }));
   };
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    markDirty();
     setCategoryInput(e.target.value);
     setFormData(prev => ({ ...prev, category: e.target.value }));
   };
@@ -63,6 +78,7 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
   };
 
   const handleImagesChange = (newImages: Image[]) => {
+    markDirty();
     setImages(newImages);
   };
 
@@ -148,7 +164,7 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
               type="button"
               onClick={() => handleQuantityChange(-1)}
               disabled={formData.quantity <= 0}
-              className="w-9 h-9 flex items-center justify-center text-lg font-medium text-text-secondary bg-bg-subtle border border-border-default rounded-md hover:bg-bg-subtle disabled:opacity-50 transition-colors"
+              className="w-9 h-9 flex items-center justify-center text-lg font-medium text-text-secondary bg-bg-subtle border border-border-default rounded-md hover:bg-bg-subtle disabled:opacity-50 transition-colors cursor-pointer"
             >
               -
             </button>
@@ -165,7 +181,7 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
             <button
               type="button"
               onClick={() => handleQuantityChange(1)}
-              className="w-9 h-9 flex items-center justify-center text-lg font-medium text-secondary bg-secondary/10 border border-secondary/20 rounded-md hover:bg-secondary/20 transition-colors"
+              className="w-9 h-9 flex items-center justify-center text-lg font-medium text-secondary bg-secondary/10 border border-secondary/20 rounded-md hover:bg-secondary/20 transition-colors cursor-pointer"
             >
               +
             </button>
@@ -252,14 +268,14 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
         <button
           type="button"
           onClick={() => onCancel ? onCancel() : router.push('/items')}
-          className="px-6 py-2 text-sm font-medium text-text-primary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors"
+          className="px-6 py-2 text-sm font-medium text-text-primary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors cursor-pointer"
         >
           {onCancel ? 'Cancel' : 'Back'}
         </button>
         <button
           type="submit"
           disabled={isSubmitting || !formData.name.trim()}
-          className="px-6 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="px-6 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           {isSubmitting ? 'Saving...' : isEdit ? 'Update Item' : 'Create Item'}
         </button>

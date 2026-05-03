@@ -36,11 +36,11 @@ export default function LeftPane() {
           <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-2">View Mode</h3>
           <div className="flex gap-1">
             <button onClick={() => handleViewModeChange('grid')}
-              className={`flex-1 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              className={`flex-1 px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                 viewMode === 'grid' ? 'bg-primary text-white' : 'text-text-secondary bg-surface border border-border-default hover:bg-bg-subtle'
               }`}>Grid</button>
             <button onClick={() => handleViewModeChange('list')}
-              className={`flex-1 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+              className={`flex-1 px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                 viewMode === 'list' ? 'bg-primary text-white' : 'text-text-secondary bg-surface border border-border-default hover:bg-bg-subtle'
               }`}>List</button>
           </div>
@@ -51,7 +51,7 @@ export default function LeftPane() {
         {/* Settings Toggle */}
         <div>
           <button onClick={() => setSettingsOpen(!settingsOpen)}
-            className="w-full flex items-center justify-between py-2 text-sm font-medium text-text-primary hover:text-text-primary/80 transition-colors">
+            className="w-full flex items-center justify-between py-2 text-sm font-medium text-text-primary hover:text-text-primary/80 transition-colors cursor-pointer">
             <span className="flex items-center gap-2"><span>⚙️</span><span>Settings</span></span>
             <span className="text-xs text-text-tertiary">{settingsOpen ? '▼' : '▶'}</span>
           </button>
@@ -67,7 +67,7 @@ export default function LeftPane() {
 
       <div className="p-4 border-t border-border-default">
         <button onClick={handleLogout}
-          className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-text-secondary hover:text-danger hover:bg-danger/5 rounded-lg transition-colors">
+          className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-text-secondary hover:text-danger hover:bg-danger/5 rounded-lg transition-colors cursor-pointer">
           <span>🔒</span>
           <span>Lock Vault</span>
         </button>

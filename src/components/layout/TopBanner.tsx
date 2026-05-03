@@ -39,7 +39,7 @@ export default function TopBanner() {
     <header className="flex justify-between items-center h-14 px-6 border-b border-border-default bg-surface">
       <button
         onClick={() => router.push('/items')}
-        className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+        className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
       >
         <span className="text-xl">📦</span>
         <h1 className="font-semibold text-text-primary">Inventory AI</h1>
@@ -48,7 +48,7 @@ export default function TopBanner() {
         <div ref={ref} className="relative">
           <button
             onClick={() => setThemeOpen(!themeOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-text-secondary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-text-secondary bg-surface border border-border-default rounded-lg hover:bg-bg-subtle transition-colors cursor-pointer"
           >
             <span>{currentTheme.icon}</span>
             <span className="hidden sm:inline">{currentTheme.label}</span>
@@ -59,7 +59,7 @@ export default function TopBanner() {
                 <button
                   key={opt.value}
                   onClick={() => { setTheme(opt.value); setThemeOpen(false); }}
-                  className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors ${
+                  className={`flex items-center gap-2 w-full px-3 py-2 text-sm text-left transition-colors cursor-pointer ${
                     theme === opt.value
                       ? 'text-primary bg-primary/10'
                       : 'text-text-primary hover:bg-bg-subtle'
@@ -74,7 +74,7 @@ export default function TopBanner() {
         </div>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-danger bg-surface border border-danger/20 rounded-lg hover:bg-danger/10 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-danger bg-surface border border-danger/20 rounded-lg hover:bg-danger/10 transition-colors cursor-pointer"
           title="Logout"
         >
           <span>🚪</span>

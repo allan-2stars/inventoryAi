@@ -7,9 +7,10 @@ interface SearchBarProps {
   onSearch: (query: string) => void;
   onAiSearch: (query: string) => void;
   isAiSearching?: boolean;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
-export default function SearchBar({ onSearch, onAiSearch, isAiSearching }: SearchBarProps) {
+export default function SearchBar({ onSearch, onAiSearch, isAiSearching, inputRef }: SearchBarProps) {
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 300);
 
@@ -46,6 +47,7 @@ export default function SearchBar({ onSearch, onAiSearch, isAiSearching }: Searc
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
         <input
+          ref={inputRef}
           type="text"
           value={query}
           onChange={handleChange}
@@ -55,7 +57,7 @@ export default function SearchBar({ onSearch, onAiSearch, isAiSearching }: Searc
         {query && (
           <button
             onClick={handleClear}
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center text-text-tertiary hover:text-text-secondary"
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 flex items-center justify-center text-text-tertiary hover:text-text-secondary cursor-pointer"
           >
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" className="w-4 h-4">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

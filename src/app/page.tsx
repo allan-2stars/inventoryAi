@@ -10,25 +10,52 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     const init = async () => {
       try {
+        console.log('[LoginPage] Checking session...');
         const sessionRes = await fetch('/api/auth/session');
         const sessionData = await sessionRes.json();
+        console.log('[LoginPage] Session:', sessionData);
+        if (cancelled) return;
+
         if (sessionData.data?.authenticated) {
           router.push('/items');
           return;
         }
 
+        console.log('[LoginPage] Checking setup...');
         const setupRes = await fetch('/api/auth/setup');
         const setupData = await setupRes.json();
+        console.log('[LoginPage] Setup:', setupData);
+        if (cancelled) return;
+
         if (setupData.data?.isFirstRun) {
           router.push('/setup');
           return;
         }
-      } catch {}
-      setIsLoading(false);
+      } catch (e) {
+        console.error('[LoginPage] Error:', e);
+      }
+      if (!cancelled) {
+        console.log('[LoginPage] Setting isLoading=false');
+        setIsLoading(false);
+      }
     };
     init();
+
+    // Safety timeout: force show login form after 5 seconds max
+    const safetyTimeout = setTimeout(() => {
+      if (!cancelled) {
+        console.log('[LoginPage] Safety timeout fired');
+        setIsLoading(false);
+      }
+    }, 5000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(safetyTimeout);
+    };
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {

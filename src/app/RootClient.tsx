@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, Suspense } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { ThemeProvider } from '@/lib/ThemeContext';
 import { ToastContainer } from '@/components/Toast';
@@ -68,7 +68,9 @@ export default function RootClient({ children }: { children: React.ReactNode }) 
       <div className="flex flex-col h-screen">
         <TopBanner />
         <div className="flex flex-1 overflow-hidden">
-          <LeftPane />
+          <Suspense fallback={<div className="w-64 flex-shrink-0 border-r border-border-default bg-bg-subtle" />}>
+            <LeftPane />
+          </Suspense>
           <main className="flex-1 overflow-auto bg-bg-base">
             {children}
           </main>
