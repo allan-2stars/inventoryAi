@@ -15,7 +15,7 @@ export async function GET(
 
     const { code } = await params;
     const item = await queryOne<Item>(
-      'SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE barcode = $1 AND deleted_at IS NULL',
+      'SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at FROM items WHERE barcode = $1 AND deleted_at IS NULL',
       [code]
     );
 

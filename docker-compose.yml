@@ -1,0 +1,82 @@
+# ============================================================
+# Inventory AI — Docker Compose
+# ============================================================
+# Run:  docker compose up -d
+# Stop: docker compose down
+# Logs: docker compose logs -f app
+#
+# Architecture:
+#   app     — Next.js 16 (port 3000, host: 3010)
+#   db      — PostgreSQL 16 + pgvector
+#
+# Persistent data lives outside the repo:
+#   /home/pi/inventory-ai-data/postgresql/
+#   /home/pi/inventory-ai-data/uploads/
+#   /home/pi/inventory-ai-data/backups/
+# ============================================================
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-inventory}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-inventory}
+      POSTGRES_DB: ${POSTGRES_DB:-inventory}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ${INVENTORY_DATA_DIR:-/home/pi/inventory-ai-data}/postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-inventory} -d ${POSTGRES_DB:-inventory}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3010:3000"
+    environment:
+      # Database
+      DATABASE_URL: postgresql://${POSTGRES_USER:-inventory}:${POSTGRES_PASSWORD:-inventory}@db:5432/${POSTGRES_DB:-inventory}
+      # Auth
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-to-a-random-32-char-string}
+      SESSION_TIMEOUT_SECONDS: ${SESSION_TIMEOUT_SECONDS:-3600}
+      # OpenRouter AI
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-deepseek/deepseek-chat}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-deepseek/deepseek-embed}
+      # Storage
+      STORAGE_TYPE: ${STORAGE_TYPE:-local}
+      UPLOAD_DIR: /app/uploads
+      MAX_IMAGES_PER_ITEM: ${MAX_IMAGES_PER_ITEM:-5}
+      MAX_IMAGE_WIDTH: ${MAX_IMAGE_WIDTH:-1024}
+      MAX_IMAGE_HEIGHT: ${MAX_IMAGE_HEIGHT:-768}
+      PREVIEW_WIDTH: ${PREVIEW_WIDTH:-320}
+      PREVIEW_HEIGHT: ${PREVIEW_HEIGHT:-520}
+      # App URL (used for export image links)
+      APP_URL: ${APP_URL:-http://localhost:3000}
+    volumes:
+      - ${INVENTORY_DATA_DIR:-/home/pi/inventory-ai-data}/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Optional: automatic DB backups (runs daily at 3am)
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    entrypoint: |
+      sh -c '
+        echo "0 3 * * * pg_dump postgresql://${POSTGRES_USER:-inventory}:${POSTGRES_PASSWORD:-inventory}@db:5432/${POSTGRES_DB:-inventory} > /backups/inventory-\$$(date +\\%Y\\%m\\%d\\%H\\%M\\%S).sql" > /etc/crontabs/root &&
+        crond -f -l 2
+      '
+    volumes:
+      - ${INVENTORY_DATA_DIR:-/home/pi/inventory-ai-data}/backups:/backups
+    depends_on:
+      - db

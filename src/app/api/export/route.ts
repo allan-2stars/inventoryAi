@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
 
     const { format, includeDeleted, dateFrom, dateTo } = await request.json();
 
-    let sql = 'SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items';
+    let sql = 'SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at FROM items';
     const conditions: string[] = [];
     const params: any[] = [];
     let idx = 1;
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     if (format === 'csv') {
       const headers = [
         'id', 'name', 'location', 'description', 'sku', 'barcode',
-        'tags', 'category', 'note', 'quantity', 'created_at', 'updated_at', 'deleted_at', 'image_urls',
+        'tags', 'category', 'note', 'quantity', 'price_cents', 'created_at', 'updated_at', 'deleted_at', 'image_urls',
       ];
 
       const csvRows = [headers.join(',')];

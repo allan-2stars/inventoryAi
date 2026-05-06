@@ -8,13 +8,20 @@ interface ImageCropperProps {
   onCancel: () => void;
 }
 
+const ASPECT_RATIO = 320 / 520;
+
 export default function ImageCropper({ imageUrl, onCrop, onCancel }: ImageCropperProps) {
-  const [crop, setCrop] = useState({ x: 0, y: 0, width: 200, height: 200 });
+  const [crop, setCrop] = useState({ x: 0, y: 0, width: 200, height: 200 / ASPECT_RATIO });
   const [isDragging, setIsDragging] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const imageRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const enforceAspectRatio = useCallback((w: number, h: number) => {
+    const correctedH = w / ASPECT_RATIO;
+    return { width: w, height: correctedH };
+  }, []);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     setIsDragging(true);
@@ -37,15 +44,16 @@ export default function ImageCropper({ imageUrl, onCrop, onCancel }: ImageCroppe
     }
     if (isResizing && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
-      const newWidth = Math.max(50, e.clientX - rect.left - crop.x);
-      const newHeight = Math.max(50, e.clientY - rect.top - crop.y);
+      const newWidth = Math.max(100, e.clientX - rect.left - crop.x);
+      const clampedWidth = Math.min(newWidth, rect.width - crop.x);
+      const { width, height } = enforceAspectRatio(clampedWidth, 100);
       setCrop(prev => ({
         ...prev,
-        width: Math.min(newWidth, rect.width - prev.x),
-        height: Math.min(newHeight, rect.height - prev.y),
+        width: Math.min(width, rect.width - prev.x),
+        height: Math.min(height, rect.height - prev.y),
       }));
     }
-  }, [isDragging, isResizing, dragStart, crop.x, crop.y]);
+  }, [isDragging, isResizing, dragStart, crop.x, crop.y, enforceAspectRatio]);
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
@@ -61,26 +69,44 @@ export default function ImageCropper({ imageUrl, onCrop, onCancel }: ImageCroppe
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const scaleX = img.naturalWidth / container.offsetWidth;
-    const scaleY = img.naturalHeight / container.offsetHeight;
+    const containerWidth = container.offsetWidth;
+    const containerHeight = container.offsetHeight;
+    const imgWidth = img.naturalWidth;
+    const imgHeight = img.naturalHeight;
 
-    canvas.width = crop.width * scaleX;
-    canvas.height = crop.height * scaleY;
+    // The image is displayed with object-contain, so we need the rendered dimensions
+    const displayScale = Math.min(containerWidth / imgWidth, containerHeight / imgHeight);
+    const displayedWidth = imgWidth * displayScale;
+    const displayedHeight = imgHeight * displayScale;
+    const offsetX = (containerWidth - displayedWidth) / 2;
+    const offsetY = (containerHeight - displayedHeight) / 2;
+
+    // Map crop coordinates from display space to natural image space
+    const scaleX = imgWidth / displayedWidth;
+    const scaleY = imgHeight / displayedHeight;
+
+    const sx = (crop.x - offsetX) * scaleX;
+    const sy = (crop.y - offsetY) * scaleY;
+    const sw = crop.width * scaleX;
+    const sh = crop.height * scaleY;
+
+    // Clamp to image bounds
+    const clampedSx = Math.max(0, sx);
+    const clampedSy = Math.max(0, sy);
+    const clampedSw = Math.min(sw, imgWidth - clampedSx);
+    const clampedSh = Math.min(sh, imgHeight - clampedSy);
+
+    canvas.width = clampedSw;
+    canvas.height = clampedSh;
 
     ctx.drawImage(
       img,
-      crop.x * scaleX,
-      crop.y * scaleY,
-      crop.width * scaleX,
-      crop.height * scaleY,
-      0,
-      0,
-      canvas.width,
-      canvas.height
+      clampedSx, clampedSy, clampedSw, clampedSh,
+      0, 0, canvas.width, canvas.height
     );
 
     const blob = await new Promise<Blob>(resolve => canvas.toBlob(b => resolve(b!), 'image/jpeg', 0.9));
-    onCrop({ ...crop, imageData: blob });
+    onCrop({ x: clampedSx, y: clampedSy, width: clampedSw, height: clampedSh, imageData: blob });
   }, [crop, onCrop]);
 
   return (
@@ -88,6 +114,7 @@ export default function ImageCropper({ imageUrl, onCrop, onCancel }: ImageCroppe
       <div className="bg-surface rounded-lg shadow-lg max-w-2xl w-full mx-4 overflow-hidden">
         <div className="p-4 border-b border-border-default">
           <h3 className="text-lg font-semibold text-text-primary">Crop Image</h3>
+          <p className="text-xs text-text-secondary mt-1">Drag to move the crop area. Drag the corner handle to resize.</p>
         </div>
         <div
           ref={containerRef}

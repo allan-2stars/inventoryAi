@@ -42,7 +42,13 @@ export default function ImageUploader({ itemId, images, onImagesChange }: ImageU
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Upload failed');
 
-      onImagesChange([...images, result.data]);
+      // For pending images (no itemId yet), create a local blob URL for preview
+      const newImage = result.data;
+      if (!itemId) {
+        newImage._previewUrl = URL.createObjectURL(cropData.imageData);
+      }
+
+      onImagesChange([...images, newImage]);
     } catch (err) {
       showToast({ message: err instanceof Error ? err.message : 'Upload failed', type: 'error' });
     } finally {
@@ -52,12 +58,24 @@ export default function ImageUploader({ itemId, images, onImagesChange }: ImageU
     }
   }, [croppingFile, itemId, images, onImagesChange]);
 
-  const handleRemove = useCallback(async (image: Image) => {
+  const handleRemove = useCallback(async (image: Image & { _previewUrl?: string }) => {
+    if (image._previewUrl) {
+      URL.revokeObjectURL(image._previewUrl);
+    }
     if (!image.id.startsWith('pending_')) {
       await fetch(`/api/images/${image.item_id}/${image.filename}`, { method: 'DELETE' }).catch(() => {});
     }
     onImagesChange(images.filter(i => i.id !== image.id));
   }, [images, onImagesChange]);
+
+  const getImageSrc = (image: Image & { _previewUrl?: string }) => {
+    if (image._previewUrl) return image._previewUrl;
+    // For new items that haven't been saved yet, return empty as images aren't persisted
+    if (!image.item_id || image.item_id === '') {
+      return `/uploads/${image.filename}`;
+    }
+    return `/api/images/${image.item_id}/${image.filename}`;
+  };
 
   return (
     <div>
@@ -68,9 +86,10 @@ export default function ImageUploader({ itemId, images, onImagesChange }: ImageU
         {images.map(image => (
           <div key={image.id} className="relative group aspect-square bg-bg-subtle rounded-md overflow-hidden">
             <img
-              src={`/api/images/${image.item_id}/${image.filename}`}
+              src={getImageSrc(image)}
               alt=""
               className="w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
             />
             <button
               type="button"

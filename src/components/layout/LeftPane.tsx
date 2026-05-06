@@ -4,7 +4,12 @@ import { useState, useCallback } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import QuickFilters from '@/components/filters/QuickFilters';
 
-export default function LeftPane() {
+interface LeftPaneProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export default function LeftPane({ isOpen = false, onClose }: LeftPaneProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -19,16 +24,43 @@ export default function LeftPane() {
     const params = new URLSearchParams(searchParams.toString());
     params.set('view', mode);
     router.push(`${pathname}?${params.toString()}`);
-  }, [router, pathname, searchParams]);
+    // Close sidebar on mobile after selecting view
+    onClose?.();
+  }, [router, pathname, searchParams, onClose]);
 
   const handleLogout = useCallback(async () => {
     try { await fetch('/api/auth/logout', { method: 'POST' }); router.push('/'); } catch {}
   }, [router]);
 
   return (
-    <aside className="w-64 flex-shrink-0 border-r border-border-default bg-bg-subtle overflow-y-auto flex flex-col">
+    <>
+      {/* Mobile overlay */}
+      {isOpen && (
+        <div className="md:hidden fixed inset-0 z-30 bg-black/30" onClick={onClose} />
+      )}
+      <aside className={`
+        ${isOpen ? 'block' : 'hidden'}
+        md:block
+        w-full md:w-64
+        fixed md:relative
+        inset-0 z-40 md:z-auto
+        h-full md:h-auto
+        flex-shrink-0
+        border-r border-border-default
+        bg-bg-subtle
+        overflow-y-auto
+        flex flex-col
+      `}>
+        <div className="flex items-center justify-between p-4 md:hidden border-b border-border-default">
+          <h2 className="text-sm font-semibold text-text-primary">Filters</h2>
+          <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-md text-text-secondary hover:text-text-primary hover:bg-bg-subtle">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
       <div className="p-4 flex-1 space-y-1">
-        <QuickFilters />
+        <QuickFilters onFilterClick={onClose} />
         <div className="border-t border-border-default my-3" />
 
         {/* View Mode */}
@@ -73,6 +105,7 @@ export default function LeftPane() {
         </button>
       </div>
     </aside>
+    </>
   );
 }
 

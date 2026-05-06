@@ -101,19 +101,33 @@ export default function ItemFormModal({ editItemId, barcode, onClose, onSaved }:
 
   return (
     <>
-      <div ref={overlayRef} className="fixed inset-0 z-50 flex items-start justify-center pt-12 pb-8 bg-black/50 overflow-y-auto cursor-pointer" onClick={handleOverlayClick}>
-        <div className="w-full max-w-2xl mx-4 bg-surface rounded-lg shadow-xl cursor-default" onClick={e => e.stopPropagation()}>
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border-default">
+      <div
+        ref={overlayRef}
+        className="fixed inset-0 z-50 flex items-start justify-center pt-8 pb-8 bg-black/50 overflow-y-auto cursor-pointer"
+        onClick={handleOverlayClick}
+      >
+        <div
+          className="w-full max-w-2xl mx-4 bg-surface rounded-lg shadow-xl flex flex-col cursor-default max-h-[90vh]"
+          onClick={e => e.stopPropagation()}
+        >
+          {/* Header — fixed */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border-default shrink-0">
             <h2 className="text-lg font-semibold text-text-primary">
               {editItemId ? 'Edit Item' : 'New Item'}
             </h2>
-            <button onClick={attemptClose} className="p-1 text-text-secondary hover:text-text-primary rounded-md hover:bg-bg-subtle transition-colors cursor-pointer">
+            <button
+              onClick={attemptClose}
+              className="p-1 text-text-secondary hover:text-text-primary rounded-md hover:bg-bg-subtle transition-colors cursor-pointer"
+              aria-label="Close"
+            >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
-          <div className="px-6 py-4">
+
+          {/* Body — scrollable */}
+          <div className="overflow-y-auto px-6 py-4">
             {editItemId && isItemLoading ? (
               <div className="flex justify-center py-8">
                 <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />

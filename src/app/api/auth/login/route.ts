@@ -2,11 +2,18 @@ import { NextResponse } from 'next/server';
 import { verifyPassword } from '@/lib/auth';
 import { queryOne } from '@/lib/db';
 import { getSession } from '@/lib/auth';
+import { rateLimit } from '@/lib/security';
 
 export async function POST(request: Request) {
   try {
+    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown';
+    const rateCheck = rateLimit(`login:${ip}`, 5, 60);
+    if (!rateCheck.allowed) {
+      return NextResponse.json({ success: false, error: 'Too many login attempts. Please wait before trying again.' }, { status: 429 });
+    }
+
     const { password } = await request.json();
-    if (!password) {
+    if (typeof password !== 'string' || password.length < 4 || password.length > 128) {
       return NextResponse.json({ success: false, error: 'Password is required' }, { status: 400 });
     }
 

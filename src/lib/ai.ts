@@ -134,7 +134,7 @@ export async function aiSearch(userQuery: string): Promise<{
 
 async function localFallbackSearch(searchText: string): Promise<Item[]> {
   const searchPattern = `%${searchText}%`;
-  const columns = 'id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at';
+  const columns = 'id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at';
   const sql = `
     SELECT ${columns} FROM items
     WHERE deleted_at IS NULL
@@ -156,7 +156,7 @@ async function localFallbackSearch(searchText: string): Promise<Item[]> {
 
 export async function localSearch(searchText: string): Promise<Item[]> {
   const searchPattern = `%${searchText}%`;
-  const columns = 'id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at';
+  const columns = 'id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at';
   const sql = `
     SELECT ${columns} FROM items
     WHERE deleted_at IS NULL

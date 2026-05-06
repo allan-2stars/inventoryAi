@@ -25,6 +25,7 @@ export default function NewItemContent() {
         category: data.category || null,
         note: data.note || null,
         quantity: data.quantity,
+        price_cents: data.price_cents,
         pendingImages: data.pendingImages,
       });
 

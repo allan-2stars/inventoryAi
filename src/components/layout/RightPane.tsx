@@ -8,6 +8,7 @@ import ItemCard from '@/components/ItemCard';
 import ItemListItem from '@/components/ItemListItem';
 import ItemDetailModal from '@/components/ItemDetailModal';
 import ItemFormModal from '@/components/layout/ItemFormModal';
+import DeleteConfirmModal from '@/components/DeleteConfirmModal';
 import { showToast } from '@/components/Toast';
 import type { Item } from '@/types';
 
@@ -33,6 +34,7 @@ export default function RightPane() {
   const [editItemId, setEditItemId] = useState<string | null>(null);
   const [barcodeForNew, setBarcodeForNew] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [itemToDelete, setItemToDelete] = useState<Item | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setSearchQuery(searchFromUrl); }, [searchFromUrl]);
@@ -116,6 +118,32 @@ export default function RightPane() {
   const handleSaved = useCallback(() => {
     mutate();
   }, [mutate]);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!itemToDelete) return;
+    setItemToDelete(null);
+    try {
+      const res = await fetch(`/api/items/${itemToDelete.id}`, { method: 'DELETE' });
+      const result = await res.json();
+      if (result.success) {
+        const restoreFn = async () => {
+          const restoreRes = await fetch(`/api/items/${itemToDelete.id}/restore`, { method: 'POST' });
+          if ((await restoreRes.json())?.success) {
+            mutate();
+            showToast({ message: 'Item restored', type: 'success' });
+          }
+        };
+        showToast({
+          message: 'Item deleted. Undo available for 8 seconds.',
+          type: 'undo', duration: 8000,
+          action: { label: 'Undo', onClick: restoreFn },
+        });
+        mutate();
+      }
+    } catch {
+      showToast({ message: 'Failed to delete item', type: 'error' });
+    }
+  }, [itemToDelete, mutate]);
 
   const displayItems = aiResults?.items || localItems || [];
   const noResultsForScanned = scanned && searchFromUrl && displayItems.length === 0;
@@ -217,20 +245,36 @@ export default function RightPane() {
             <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : displayItems.length === 0 && !noResultsForScanned ? (
-          <div className="text-center py-12">
-            <p className="text-sm text-text-secondary">No items found</p>
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <svg className="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+              </svg>
+            </div>
+            <h3 className="text-base font-semibold text-text-primary mb-1">No items found</h3>
+            <p className="text-sm text-text-secondary max-w-xs mb-6">
+              {hasActiveFilters
+                ? 'Try adjusting your filters or search query.'
+                : 'Your inventory is empty. Add your first item to get started.'}
+            </p>
             {!hasActiveFilters && (
               <button onClick={() => handleOpenNewItem()}
-                className="mt-4 px-4 py-2 text-sm font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 transition-colors">Add your first item</button>
+                className="px-5 py-2.5 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors shadow-sm">
+                Add your first item
+              </button>
+            )}
+            {!hasActiveFilters && (
+              <p className="text-xs text-text-tertiary mt-3">Use categories, locations, and tags to organise your inventory.</p>
             )}
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {displayItems.map((item, i) => <ItemCard key={item.id} item={item} onClick={handleItemClick} isSelected={selectedIndex === i} />)}
+            {displayItems.map((item, i) => <ItemCard key={item.id} item={item} onClick={handleItemClick} isSelected={selectedIndex === i} onEdit={handleEditItem} onDelete={setItemToDelete} />)}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {displayItems.map((item, i) => <ItemListItem key={item.id} item={item} onClick={handleItemClick} onTagClick={handleTagClick} isSelected={selectedIndex === i} />)}
+            {displayItems.map((item, i) => <ItemListItem key={item.id} item={item} onClick={handleItemClick} onTagClick={handleTagClick} isSelected={selectedIndex === i} onEdit={handleEditItem} onDelete={setItemToDelete} />)}
           </div>
         )}
       </main>
@@ -249,6 +293,13 @@ export default function RightPane() {
           onEdit={handleEditItem}
         />
       )}
+
+      <DeleteConfirmModal
+        isOpen={!!itemToDelete}
+        itemName={itemToDelete?.name || ''}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setItemToDelete(null)}
+      />
 
       {showNewItemForm && (
         <ItemFormModal

@@ -9,6 +9,7 @@ export interface Item {
   category: string | null;
   note: string | null;
   quantity: number;
+  price_cents: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -36,6 +37,7 @@ export interface ItemFormData {
   category: string;
   note: string;
   quantity: number;
+  price_cents: number;
 }
 
 export interface ApiResponse<T = unknown> {

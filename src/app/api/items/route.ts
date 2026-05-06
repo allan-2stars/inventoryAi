@@ -4,6 +4,7 @@ import { generateBarcode } from '@/lib/utils';
 import { createEmbedding, buildItemEmbeddingText, localSearch } from '@/lib/ai';
 import { getSession } from '@/lib/auth';
 import { getPostgresError, validateSku, validateFieldLength } from '@/lib/validation';
+import { rateLimit, validateText, validateNumber, validateStringArray, sanitize } from '@/lib/security';
 import type { Item } from '@/types';
 
 export async function GET(request: NextRequest) {
@@ -71,12 +72,12 @@ export async function GET(request: NextRequest) {
       items = result.items;
     } else if (conditions.length > 1) {
       items = await query<Item>(
-        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE ${conditions.join(' AND ')} ORDER BY updated_at DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at FROM items WHERE ${conditions.join(' AND ')} ORDER BY updated_at DESC LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
         [...values, limit, offset]
       );
     } else {
       items = await query<Item>(
-        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT $1 OFFSET $2`,
+        `SELECT id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at FROM items WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT $1 OFFSET $2`,
         [limit, offset]
       );
     }
@@ -90,19 +91,34 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: Request) {
   try {
+    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown';
+    const rateCheck = rateLimit(`items:create:${ip}`, 20, 60);
+    if (!rateCheck.allowed) {
+      return NextResponse.json({ success: false, error: 'Too many requests. Please slow down.' }, { status: 429 });
+    }
+
     const session = await getSession();
     if (!session.authenticated) {
       return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
     }
 
     const body = await request.json();
-    const { name, location, description, sku, tags, category, note, quantity, pendingImages } = body;
+    const name = validateText(body.name, 60);
+    const location = validateText(body.location, 60);
+    const description = validateText(body.description, 2000);
+    const sku_raw = body.sku ? String(body.sku).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : null;
+    const category = validateText(body.category, 60);
+    const note = validateText(body.note, 2000);
+    const tags = validateStringArray(typeof body.tags === 'string' ? body.tags.split(',').map((t: string) => t.trim()).filter(Boolean) : body.tags);
+    const quantity = validateNumber(body.quantity, 0, 99999);
+    const price_cents = validateNumber(body.price_cents, 0, 99999999);
+    const pendingImages = body.pendingImages;
 
-    if (!name?.trim()) {
+    if (!name) {
       return NextResponse.json({ success: false, error: 'Name is required' }, { status: 400 });
     }
 
-    const nameTrimmed = name.trim();
+    const nameTrimmed = name;
     const nameErr = validateFieldLength(nameTrimmed, 60, 'Name');
     if (nameErr) return NextResponse.json({ success: false, error: nameErr }, { status: 400 });
     const locErr = location ? validateFieldLength(location, 60, 'Location') : null;
@@ -114,22 +130,14 @@ export async function POST(request: Request) {
     const noteErr = note ? validateFieldLength(note, 2000, 'Note') : null;
     if (noteErr) return NextResponse.json({ success: false, error: noteErr }, { status: 400 });
 
-    let cleanedSku = sku ? sku.toUpperCase().replace(/[^A-Z0-9]/g, '') : null;
+    let cleanedSku = sku_raw;
     if (cleanedSku) {
       const skuErr = validateSku(cleanedSku);
       if (skuErr) return NextResponse.json({ success: false, error: skuErr }, { status: 400 });
     }
 
-    if (tags && typeof tags === 'string') {
-      const firstTag = tags.split(',')[0].trim();
-      const tagErr = validateFieldLength(firstTag, 60, 'Tags');
-      if (tagErr) return NextResponse.json({ success: false, error: tagErr }, { status: 400 });
-    }
-
     const barcode = generateBarcode();
-    const tagArray = tags
-      ? (typeof tags === 'string' ? tags.split(',').map((t: string) => t.trim()).filter(Boolean) : tags)
-      : [];
+    const tagArray = tags || [];
 
     const itemData = {
       name: nameTrimmed,
@@ -140,14 +148,15 @@ export async function POST(request: Request) {
       category: category || null,
       note: note || null,
       quantity: quantity ?? 1,
+      price_cents: price_cents ?? 0,
       tags: tagArray,
     };
 
     const item = await queryOne<Item>(
-      `INSERT INTO items (name, location, description, sku, barcode, tags, category, note, quantity)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id, name, location, description, sku, barcode, tags, category, note, quantity, created_at, updated_at, deleted_at`,
-      [itemData.name, itemData.location, itemData.description, itemData.sku, itemData.barcode, itemData.tags, itemData.category, itemData.note, itemData.quantity]
+      `INSERT INTO items (name, location, description, sku, barcode, tags, category, note, quantity, price_cents)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING id, name, location, description, sku, barcode, tags, category, note, quantity, price_cents, created_at, updated_at, deleted_at`,
+      [itemData.name, itemData.location, itemData.description, itemData.sku, itemData.barcode, itemData.tags, itemData.category, itemData.note, itemData.quantity, itemData.price_cents]
     );
 
     if (item) {

@@ -9,7 +9,11 @@ interface CountItem {
   count: number;
 }
 
-export default function QuickFilters() {
+interface QuickFiltersProps {
+  onFilterClick?: () => void;
+}
+
+export default function QuickFilters({ onFilterClick }: QuickFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -72,6 +76,7 @@ export default function QuickFilters() {
     }
     
     router.push(`${pathname}?${params.toString()}`);
+    onFilterClick?.();
   };
 
   const hasActiveFilters = activeCategory || activeLocation || activeTag;
@@ -82,7 +87,7 @@ export default function QuickFilters() {
         <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider">Quick Filters</h3>
         {hasActiveFilters && (
           <button
-            onClick={() => router.push(pathname)}
+            onClick={() => { router.push(pathname); onFilterClick?.(); }}
             className="text-xs text-primary hover:text-primary-hover"
           >
             Clear all

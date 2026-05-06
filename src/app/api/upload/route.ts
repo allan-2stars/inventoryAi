@@ -2,10 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query, execute } from '@/lib/db';
 import { processAndSaveImage } from '@/lib/storage';
 import { getSession } from '@/lib/auth';
+import { rateLimit } from '@/lib/security';
 import type { Image } from '@/types';
 
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown';
+    const rateCheck = rateLimit(`upload:${ip}`, 10, 60);
+    if (!rateCheck.allowed) {
+      return NextResponse.json({ success: false, error: 'Too many upload requests. Please slow down.' }, { status: 429 });
+    }
+
     const session = await getSession();
     if (!session.authenticated) {
       return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });

@@ -25,6 +25,7 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
     category: initialData?.category || '',
     note: initialData?.note || '',
     quantity: initialData?.quantity || 1,
+    price_cents: initialData?.price_cents || 0,
   });
   const [images, setImages] = useState<Image[]>(initialData?.images || []);
   const [categoryInput, setCategoryInput] = useState(formData.category);
@@ -186,6 +187,27 @@ export default function ItemForm({ initialData, categories, onSubmit, isSubmitti
               +
             </button>
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="price_cents" className="block text-sm font-medium text-text-primary mb-1">
+            Price ($)
+          </label>
+          <input
+            type="number"
+            id="price_cents"
+            name="price_cents"
+            value={formData.price_cents === 0 ? '' : (formData.price_cents / 100).toFixed(2)}
+            onChange={(e) => {
+              markDirty();
+              const val = Math.round(parseFloat(e.target.value) * 100) || 0;
+              setFormData(prev => ({ ...prev, price_cents: Math.min(99999999, Math.max(0, val)) }));
+            }}
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            className="w-full px-3 py-2 text-sm border border-border-default rounded-md focus:border-primary focus:ring-1 focus:ring-primary outline-none text-text-primary"
+          />
         </div>
 
         <div className="sm:col-span-2">

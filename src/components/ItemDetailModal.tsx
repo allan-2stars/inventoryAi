@@ -21,7 +21,6 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Fetch full item data with images when modal opens
   useEffect(() => {
     if (!isOpen || !item) return;
 
@@ -44,6 +43,16 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, 
 
     fetchDetail();
   }, [isOpen, item]);
+
+  // Escape key to close
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [isOpen, onClose]);
 
   const handleDelete = useCallback(async () => {
     if (!item || isDeleting) return;
@@ -91,15 +100,16 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, 
     <>
       <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50" onClick={onClose}>
         <div
-          className="bg-surface rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[85vh] overflow-y-auto"
+          className="bg-surface rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[85vh] flex flex-col"
           onClick={e => e.stopPropagation()}
         >
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-border-default">
+          {/* Header — fixed */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border-default shrink-0">
             <h2 className="text-lg font-bold text-text-primary tracking-tight truncate">{displayItem.name}</h2>
             <button
               onClick={onClose}
-              className="text-text-secondary hover:text-text-primary transition-colors p-1 cursor-pointer"
+              className="p-1 text-text-secondary hover:text-text-primary rounded-md hover:bg-bg-subtle transition-colors cursor-pointer"
+              aria-label="Close"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -107,10 +117,9 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, 
             </button>
           </div>
 
-          {/* Body */}
-          <div className="p-6">
+          {/* Body — scrollable */}
+          <div className="p-6 overflow-y-auto">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Details column */}
               <div className="lg:col-span-2 space-y-6">
                 <div>
                   <h3 className="text-sm font-semibold text-text-primary mb-3">Details</h3>
@@ -121,6 +130,7 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, 
                     <DetailItem label="Barcode" value={displayItem.barcode} mono />
                     <DetailItem label="Category" value={displayItem.category} />
                     <DetailItem label="Quantity" value={String(displayItem.quantity)} />
+                    <DetailItem label="Price" value={displayItem.price_cents ? `$${(displayItem.price_cents / 100).toFixed(2)}` : '—'} />
                     <div className="sm:col-span-2">
                       <DetailItem label="Description" value={displayItem.description} />
                     </div>
@@ -170,7 +180,7 @@ export default function ItemDetailModal({ item, isOpen, onClose, onItemUpdated, 
                   </div>
                 )}
 
-                <div className="flex gap-3">
+                <div className="flex gap-3 pt-2">
                   <button
                     onClick={() => { onEdit?.(item.id); onClose(); }}
                     className="inline-block px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors cursor-pointer"
